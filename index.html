@@ -1,0 +1,1612 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1,user-scalable=no"
+/><title>Swarm.io • The Shallows</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #030d1c;
+    color: white;
+    font: 15px system-ui;
+    user-select: none;
+    touch-action: none;
+  }
+  canvas {
+    position: absolute;
+  }
+  button,
+  input {
+    font: inherit;
+    color: white;
+    border: 1px solid #aceaff38;
+    background: #081c30dd;
+    border-radius: 14px;
+    padding: 15px;
+    outline-offset: 3px;
+  }
+  button {
+    cursor: pointer;
+    font-weight: 750;
+  }
+  button:hover {
+    filter: brightness(1.25);
+    border-color: #68ffe0;
+  }
+  #tools {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    gap: 9px;
+    z-index: 5;
+  }
+  #tools button {
+    padding: 10px;
+    width: 44px;
+    height: 44px;
+  }
+  svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  main {
+    position: absolute;
+    top: 48%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    width: min(94vw, 600px);
+  }
+  h1 {
+    font:
+      italic 1000 min(15vw, 102px)/1 Arial,
+      sans-serif;
+    letter-spacing: -0.085em;
+    margin: 0;
+    text-shadow:
+      0 6px #16445d,
+      0 0 45px #48eaff40;
+    -webkit-text-stroke: 0.035em;
+  }
+  em {
+    color: #55ffda;
+    font-size: 0.81em;
+  }
+  p {
+    color: #bfd8e9;
+    font-size: 16px;
+    margin: 18px 0 32px;
+  }
+  input,
+  .primary {
+    width: min(310px, 85vw);
+    display: block;
+    margin: 12px auto;
+    text-align: center;
+    height: 56px;
+  }
+  input {
+    font-size: 17px;
+    background: #05182ccc;
+    user-select: text;
+  }
+  input::placeholder {
+    color: #91abbe;
+  }
+  .primary {
+    background: linear-gradient(115deg, #69ffe0, #30ebcd);
+    color: #032f36;
+    font-size: 20px;
+    box-shadow:
+      0 4px #0e948b,
+      0 0 36px #30ebcd35;
+    border: none;
+  }
+  .primary svg {
+    vertical-align: -4px;
+    margin-left: 10px;
+  }
+  small {
+    display: block;
+    color: #9ebaca;
+    margin-top: 24px;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+  small:before {
+    content: "●";
+    color: #54ffd2;
+    margin-right: 8px;
+  }
+  footer {
+    position: absolute;
+    bottom: 5%;
+    width: 100%;
+    text-align: center;
+    color: #c3d6e5;
+    font-size: 13px;
+  }
+  b {
+    display: inline-block;
+    background: #10293eca;
+    border: 1px solid #abdcff35;
+    border-radius: 7px;
+    padding: 6px 9px;
+    margin: 4px 6px 4px 20px;
+    color: white;
+  }
+  #options button {
+    margin: 6px;
+    max-width: 210px;
+  }
+  h2 {
+    font-size: 38px;
+    margin: 0;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  @media (max-height: 550px) {
+    footer,
+    small {
+      display: none;
+    }
+    h1 {
+      font-size: 64px;
+    }
+    p {
+      margin: 15px;
+    }
+  }
+</style>
+<canvas id="c"></canvas>
+<div id="tools">
+  <button id="pauseBtn" hidden title="Pause (Esc)">Ⅱ</button
+  ><button id="sound" title="Toggle sound">
+    <svg viewBox="0 0 24 24">
+      <path d="M3 9h4l5-4v14l-5-4H3Z" />
+      <path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+    </svg></button
+  ><button id="full" title="Fullscreen">
+    <svg viewBox="0 0 24 24">
+      <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+    </svg>
+  </button>
+</div>
+<main id="menu">
+  <h1>SWARM<em>.io</em></h1>
+  <p>Grow your swarm. Defeat the three guardians.</p>
+  <form id="form">
+    <input
+      id="nick"
+      maxlength="14"
+      autocomplete="off"
+      placeholder="Enter nickname"
+      aria-label="Nickname"
+    /><button class="primary">
+      Play<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
+    </button>
+  </form>
+  <button id="continueBtn" hidden></button
+  ><small>Solo arena · 16 AI rivals<span id="record"></span></small>
+</main>
+<footer id="help">
+  <b>Mouse</b> Move <b>Left click</b> Attack <b>Right click</b> Defend
+  <b>Space</b> Dash <b>Scroll</b> Radius
+</footer>
+<main hidden id="dialog">
+  <h2 id="heading"></h2>
+  <p id="desc"></p>
+  <div id="options"></div>
+</main>
+<script>
+  const g = c.getContext("2d"),
+    R = Math.random,
+    T = Math.PI * 2,
+    D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+    clip = (x, l, h) => Math.max(l, Math.min(x, h)),
+    S = 3000,
+    colors = [
+      "#44ffda",
+      "#ff579c",
+      "#ffbe55",
+      "#a587ff",
+      "#46baff",
+      "#affb58",
+      "#ff7354",
+      "#ed77ff",
+      "#47e7ff",
+    ],
+    touch = matchMedia("(pointer:coarse)").matches;
+  let w,
+    h,
+    bg,
+    t = 0,
+    state = "menu",
+    teams,
+    me,
+    food,
+    rocks,
+    fx,
+    zoom,
+    mx = 0,
+    my = 0,
+    buttons = 0,
+    radius = 1,
+    ac,
+    mute = false,
+    time = 0;
+  if (touch)
+    help.innerHTML = "Drag to steer • Hold a formation button to fight";
+  let best = 0,
+    peak = 0,
+    notice = "",
+    until = 0,
+    hurt = 0,
+    lastSound = -100,
+    won = false,
+    upgrades = [];
+  try {
+    best = Number(localStorage.swarmBest) || 0;
+    nick.value = localStorage.swarmName || "";
+  } catch {}
+  function showRecord() {
+    record.textContent = best ? " · Best " + best : "";
+  }
+  showRecord();
+  function announce(msg) {
+    notice = msg;
+    until = time + 2.2;
+  }
+  function ping(f) {
+    if (f < 700 && performance.now() - lastSound < 55) return;
+    lastSound = performance.now();
+    if (!ac || mute) return;
+    let o = ac.createOscillator(),
+      v = ac.createGain();
+    o.frequency.value = f;
+    o.frequency.exponentialRampToValueAtTime(f * 1.6, ac.currentTime + 0.12);
+    v.gain.value = 0.045;
+    v.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.18);
+    o.connect(v).connect(ac.destination);
+    o.start();
+    o.stop(ac.currentTime + 0.2);
+  }
+  sound.onclick = () => {
+    mute = !mute;
+    waves.setAttribute(
+      "d",
+      mute ? "M16 9l6 6m0-6-6 6" : "M16 8q4 4 0 8M19 5q7 7 0 14",
+    );
+    ping(450);
+  };
+  full.onclick = () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen?.();
+  function dot(x, y, r, col, a = 1) {
+    g.globalAlpha = a;
+    g.fillStyle = col;
+    g.beginPath();
+    g.arc(x, y, r, 0, T);
+    g.fill();
+    g.globalAlpha = 1;
+  }
+  function glow(x, y, r, col, a) {
+    let l = g.createRadialGradient(x, y, 0, x, y, r);
+    l.addColorStop(0, col);
+    l.addColorStop(1, col + "00");
+    dot(x, y, r, l, a);
+  }
+  function resize() {
+    w = c.width = innerWidth;
+    h = c.height = innerHeight;
+    g.fillStyle = "#030c1d";
+    g.fillRect(0, 0, w, h);
+    for (let [x, y, col] of [
+      [0.08, 0.32, "#006677"],
+      [0.93, 0.75, "#263577"],
+      [0.55, 0.46, "#063654"],
+    ])
+      glow(w * x, h * y, w * 0.55, col, 0.54);
+    for (let i = 0; i < (w * h) / 450; i++)
+      dot(R() * w, R() * h, R() ** 4 * 1.65 + 0.35, "#84eafa", R() * 0.38);
+    bg = document.createElement("canvas");
+    bg.width = w;
+    bg.height = h;
+    bg.getContext("2d").drawImage(c, 0, 0);
+  }
+  onresize = resize;
+  resize();
+  const sprites = new Map();
+  function bug(x, y, a, s, col, q = false) {
+    if (!q) {
+      if (!sprites.has(col)) {
+        let tile = document.createElement("canvas");
+        tile.width = tile.height = 108;
+        let ctx = tile.getContext("2d");
+        ctx.scale(3, 3);
+        ctx.translate(18, 18);
+        let l = ctx.createRadialGradient(0, 0, 0, 0, 0, 18);
+        l.addColorStop(0, col + "59");
+        l.addColorStop(1, col + "00");
+        ctx.fillStyle = l;
+        ctx.fillRect(-18, -18, 36, 36);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.bezierCurveTo(3, -8, -7, -3, -16, 2);
+        ctx.bezierCurveTo(-6, 0, 2, 8, 4, 0);
+        ctx.fill();
+        ctx.fillStyle = "#efffff";
+        ctx.beginPath();
+        ctx.arc(0.6, 0, 1.8, 0, T);
+        ctx.fill();
+        sprites.set(col, tile);
+      }
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.drawImage(sprites.get(col), -18 * s, -18 * s, 36 * s, 36 * s);
+      g.restore();
+      return;
+    }
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.scale(s, s);
+    glow(0, 0, q ? 48 : 18, col, q ? 0.62 : 0.35);
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(4, 0);
+    g.bezierCurveTo(3, -8, -7, -3, -16, 2);
+    g.bezierCurveTo(-6, 0, 2, 8, 4, 0);
+    g.fill();
+    dot(0.6, 0, 1.8, "#efffff");
+    if (q) {
+      for (let j = 0; j < 6; j++) {
+        g.rotate(T / 6);
+        dot(6, 0, 3.8, col, 0.8);
+      }
+      dot(0, 0, 6, "#052434");
+      dot(0, 0, 4, "white");
+      g.strokeStyle = col;
+      g.lineWidth = 0.6;
+      g.beginPath();
+      g.arc(0, 0, 12, 0, T);
+      g.stroke();
+    }
+    g.restore();
+  }
+  function titleScene() {
+    for (let [u, v, k, n, a] of [
+      [0.235, 0.32, 0, 112, 0.7],
+      [0.78, 0.65, 1, 93, -2.5],
+      [0.76, 0.14, 2, 39, 2.88],
+      [0.17, 0.82, 3, 44, -0.45],
+    ]) {
+      let s = Math.min(w / 1150, h / 740),
+        x = w * u + Math.sin(t * 0.6 + k) * 24 * s,
+        y = h * v + Math.cos(t * 0.74 + k) * 30 * s,
+        col = colors[k];
+      glow(x, y, 180 * s, col, 0.14);
+      for (let i = n; i >= 0; i--) {
+        let d = i / n,
+          b = a + 0.46 * Math.sin(d * 5 + t * 0.55 + k),
+          r = (d * 410 - 36) * s,
+          l =
+            (Math.sin(i * 37.22) * 65 + Math.cos(t * 2 + i) * 13) *
+            s *
+            (1 - d * 0.56);
+        bug(
+          x - r * Math.cos(b) - l * Math.sin(b),
+          y - r * Math.sin(b) + l * Math.cos(b),
+          b + 0.38 * Math.cos(i + t * 2),
+          s * (1.1 + 0.65 * Math.sin(i * 32) ** 2),
+          col,
+        );
+      }
+      bug(x, y, a, 2.24 * s, col, true);
+    }
+  }
+  function spawn(i) {
+    let a = i * 2.4,
+      r = i ? 450 + (i % 5) * 180 : 0,
+      p = {
+        i,
+        x: 1500 + r * Math.cos(a),
+        y: 1500 + r * Math.sin(a),
+        a,
+        col: colors[i ? 1 + ((i - 1) % 8) : 0],
+        name: i
+          ? "Nova Reef Echo Mako Luna Flux Kelp Blink Nox Iris Ghost Drift Finn Pip Sol Tide".split(
+              " ",
+            )[i - 1]
+          : nick.value.trim() || "You",
+        units: [],
+        hp: 100,
+        cd: 0,
+        mode: 0,
+        level: 0,
+        kills: 0,
+        shield: i ? 3 : 8,
+      };
+    for (let j = 0; j < (i ? 6 + i * 2 : 5); j++) add(p, p);
+    return p;
+  }
+  function add(p, b) {
+    if (p.units.length < 300)
+      p.units.push({
+        x: b.x + R() * 6,
+        y: b.y + R() * 6,
+        owner: p,
+        hp: p.armor ? 1.65 : 1,
+        vx: 0,
+        vy: 0,
+        cd: 0,
+      });
+  }
+  function point() {
+    return { x: 40 + R() * (S - 80), y: 40 + R() * (S - 80) };
+  }
+  function start() {
+    try {
+      ac ??= new AudioContext();
+      ac.resume();
+    } catch {}
+    try {
+      localStorage.swarmName = nick.value;
+    } catch {}
+    stage = cycle = charged = dashEnd = 0;
+    boss = beacon = null;
+    blasts = [];
+    traits = [];
+    peak = 5;
+    won = false;
+    until = hurt = 0;
+    upgrades = [];
+    ping(340);
+    teams = Array.from({ length: 17 }, (_, i) => spawn(i));
+    me = teams[0];
+    time = mx = my = buttons = 0;
+    radius = 1;
+    fx = [];
+    food = [];
+    rocks = [];
+    for (let i = 0; i < 34; i++) {
+      let b = { ...point(), r: 34 + R() * 52 };
+      if (
+        Math.min(b.x, b.y, S - b.x, S - b.y) > b.r + 45 &&
+        teams.every((p) => D(p, b) > 180) &&
+        rocks.every((p) => D(p, b) > 212)
+      )
+        rocks.push(b);
+    }
+    for (let i = 0; i < 220; i++) {
+      let b = i ? point() : { x: 1600, y: 1500 };
+      for (let j = 0; j < 7; j++)
+        food.push({ x: b.x + R() * 75 - 38, y: b.y + R() * 75 - 38 });
+    }
+    food = food.filter((b) => rocks.every((o) => D(o, b) > o.r + 5));
+    menu.hidden = help.hidden = true;
+    resume();
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    nick.blur();
+    start();
+  };
+  function resume() {
+    fingers = {};
+    mx = my = 0;
+    document.activeElement?.blur();
+    state = "play";
+    dialog.hidden = true;
+    pauseBtn.hidden = false;
+    buttons = 0;
+  }
+  function modal(kind, title, msg, actions) {
+    state = kind;
+    heading.textContent = title;
+    desc.textContent = msg;
+    options.replaceChildren();
+    for (let [label, fn] of actions) {
+      let b = document.createElement("button");
+      b.textContent = label;
+      b.onclick = fn;
+      options.append(b);
+    }
+    dialog.hidden = false;
+    pauseBtn.hidden = true;
+  }
+  function home() {
+    showRecord();
+    state = "menu";
+    menu.hidden = help.hidden = false;
+    dialog.hidden = true;
+  }
+  function pause() {
+    if (state === "play")
+      modal(
+        "pause",
+        "Paused",
+        objective() +
+          " " +
+          (upgrades.length
+            ? "Mutations · " + upgrades.join(" · ")
+            : "Collect white cells and strike rival queens."),
+        [
+          ["Resume", resume],
+          ["Main menu", home],
+        ],
+      );
+    else if (state === "pause") resume();
+  }
+  pauseBtn.onclick = pause;
+  onblur = () => {
+    if (state === "play") pause();
+  };
+  function dash() {
+    if (state === "play" && me.cd <= 0) {
+      if (mx || my) me.a = Math.atan2(my, mx);
+      me.cd = me.quick ? 2 : 3;
+      dashEnd = time + 0.22;
+      ping(135);
+    }
+  }
+  onkeydown = (e) => {
+    if (e.repeat) return;
+    if (e.key === "Escape") pause();
+    if (e.code === "Space" && state === "play") {
+      e.preventDefault();
+      dash();
+    }
+  };
+  c.oncontextmenu = (e) => e.preventDefault();
+  let fingers = {};
+  c.onpointerdown = c.onpointermove = (e) => {
+    if (state !== "play") return;
+    if (e.pointerType === "touch") {
+      if (e.type === "pointerdown") {
+        c.setPointerCapture(e.pointerId);
+        let k = e.clientY > h - 95 ? Math.round((w - 45 - e.clientX) / 76) : -1;
+        fingers[e.pointerId] = k;
+        if (k === 0) dash();
+        if (k === 1 || k === 2) buttons = k;
+      }
+      if ([0, 1, 2].includes(fingers[e.pointerId])) return;
+    } else buttons = e.buttons;
+    mx = e.clientX - w / 2;
+    my = e.clientY - h / 2;
+  };
+  onpointerup = onpointercancel = (e) => {
+    if (e.pointerType === "touch") {
+      if (![0, 1, 2].includes(fingers[e.pointerId])) mx = my = 0;
+      if (fingers[e.pointerId] > 0) buttons = 0;
+      delete fingers[e.pointerId];
+      buttons =
+        Object.values(fingers)
+          .filter((k) => k === 1 || k === 2)
+          .pop() || 0;
+    } else buttons = e.buttons;
+  };
+  c.onwheel = (e) => (radius = clip(radius + e.deltaY * 0.001, 0.65, 1.8));
+  function constrain(b, r) {
+    for (let o of rocks) {
+      let x = b.x - o.x,
+        y = b.y - o.y,
+        m = o.r + r;
+      if (Math.abs(x) < m && Math.abs(y) < m) {
+        if (!x && !y) x = 1;
+        let d = Math.hypot(x, y);
+        if (d < m) {
+          b.x = o.x + (x * m) / d;
+          b.y = o.y + (y * m) / d;
+        }
+      }
+    }
+    b.x = clip(b.x, r, S - r);
+    b.y = clip(b.y, r, S - r);
+  }
+  const choices = [
+    [
+      ["Swift · +25% speed", "swift"],
+      ["Fangs · +40% damage", "fangs"],
+    ],
+    [
+      ["Armor · +65% health", "armor"],
+      ["Burst · Explode on death", "burst"],
+    ],
+    [
+      ["Regrow · +1 unit/sec", "regrow"],
+      ["Drain · Heal on hit", "drain"],
+    ],
+    [
+      ["Twin · Revive once", "twin"],
+      ["Giants · Double damage", "giant"],
+    ],
+  ];
+  const depths = [
+    { name: "The Shallows", color: "#44ffda" },
+    {
+      name: "Amber Reef",
+      color: "#ffbf56",
+      enemy: "Sol",
+      pattern: "Dodge the red circles or hold Guard to soften the hit.",
+    },
+    {
+      name: "Violet Rift",
+      color: "#ca98ff",
+      enemy: "Vesper",
+      pattern: "Escape the center or slip between the three outer blasts.",
+    },
+    {
+      name: "The Abyss",
+      color: "#ff618a",
+      enemy: "Leviathan",
+      pattern:
+        "Watch for alternating rings and targeted blasts. Dash through danger.",
+    },
+  ];
+  const gifts = [
+    [
+      ["Slipstream · Dash every 2s", "quick"],
+      ["Carapace · Take 25% less damage", "shell"],
+    ],
+    [
+      ["Bloom · Heal 4 HP/sec", "bloom"],
+      ["Surge · +30% guardian damage", "surge"],
+    ],
+    [
+      ["Haste · +20% movement", "haste"],
+      ["Brood · +3 followers/sec", "brood"],
+    ],
+  ];
+  let stage = 0,
+    cycle = 0,
+    beacon = null,
+    boss = null,
+    charged = 0,
+    blasts = [],
+    checkpoint = null,
+    traits = [],
+    dashEnd = 0;
+  const saveKey = "swarm.depths.1";
+  const continueBtn = document.getElementById("continueBtn");
+  function refreshSave() {
+    continueBtn.hidden = !checkpoint;
+    if (checkpoint)
+      continueBtn.textContent =
+        "Continue · " +
+        depths[checkpoint.stage].name +
+        (checkpoint.boss ? " · Guardian" : "");
+  }
+  try {
+    let v = JSON.parse(localStorage.getItem(saveKey));
+    if (
+      v &&
+      [1, 2, 3].includes(v.stage) &&
+      Array.isArray(v.traits) &&
+      v.traits.every((k) =>
+        [...choices, ...gifts].flat().some((pair) => pair[1] === k),
+      )
+    )
+      checkpoint = v;
+  } catch {}
+  refreshSave();
+  function saveDepth() {
+    checkpoint = {
+      stage,
+      cycle,
+      traits: [...traits],
+      boss: !!boss,
+      kills: me.kills,
+      time,
+      twin: !!me.twin,
+    };
+    try {
+      localStorage.setItem(saveKey, JSON.stringify(checkpoint));
+    } catch {}
+    refreshSave();
+  }
+  continueBtn.onclick = () => {
+    const v = checkpoint;
+    start();
+    stage = v.stage;
+    cycle = v.cycle;
+    traits = [...v.traits];
+    for (let key of traits) {
+      me[key] = true;
+      upgrades.push(
+        [...choices, ...gifts]
+          .flat()
+          .find((a) => a[1] === key)[0]
+          .split(" ·")[0],
+      );
+    }
+    me.twin = v.twin;
+    me.level = 4;
+    peak = 300;
+    time = v.time;
+    me.kills = v.kills;
+    beginDepth(v.boss);
+  };
+  function objective() {
+    if (!stage) return "Grow to 300 followers to unlock Amber Reef.";
+    if (boss)
+      return "Aim your swarm at " + boss.name + ". " + depths[stage].pattern;
+    return "Follow the diamond. Keep your queen inside each beacon for 3 seconds. Progress is banked when you leave.";
+  }
+  function nextBeacon() {
+    let pos,
+      score = -Infinity;
+    for (let j = 0; j < 90; j++) {
+      let b = { x: 200 + R() * 2600, y: 200 + R() * 2600 };
+      if (rocks.some((o) => D(o, b) < o.r + 110)) continue;
+      let s = -Math.abs(D(b, me) - 950 - stage * 130);
+      if (s > score) {
+        pos = b;
+        score = s;
+      }
+    }
+    beacon = { ...(pos || { x: 1500, y: 1500 }), hold: 0 };
+  }
+  function summon() {
+    beacon = null;
+    blasts = [];
+    let pos;
+    for (let i = 0; i < 80; i++) {
+      let a = T * R(),
+        b = { x: me.x + Math.cos(a) * 345, y: me.y + Math.sin(a) * 345 };
+      if (
+        Math.min(b.x, b.y, S - b.x, S - b.y) > 90 &&
+        rocks.every((o) => D(o, b) > o.r + 60)
+      ) {
+        pos = b;
+        break;
+      }
+    }
+    let max = (420 + stage * 240) * (1 + cycle * 0.25);
+    boss = {
+      ...(pos || { x: 1500, y: 1500 }),
+      name: depths[stage].enemy,
+      hp: max,
+      max,
+      next: time + 2,
+      wave: 0,
+    };
+    me.hp = 100;
+    me.shield = 3;
+    me.cd = 0;
+    saveDepth();
+    modal("guardian", boss.name + " awakens", objective(), [
+      ["Fight guardian", resume],
+    ]);
+  }
+  function beginDepth(atBoss = false) {
+    won = false;
+    charged = 0;
+    boss = beacon = null;
+    blasts = [];
+    me.hp = 100;
+    me.cd = 0;
+    me.shield = 6;
+    dashEnd = until = hurt = 0;
+    while (me.units.length < 300) add(me, me);
+    if (atBoss) {
+      charged = stage + 2;
+      summon();
+      return;
+    }
+    nextBeacon();
+    saveDepth();
+    resume();
+    announce(depths[stage].name + " · Follow the diamond");
+  }
+  function chooseDepth(n) {
+    let optionsForDepth = gifts[n - 1].filter(([, k]) => !traits.includes(k));
+    function enter(k, label) {
+      stage = n;
+      if (k) {
+        me[k] = true;
+        traits.push(k);
+        upgrades.push(label.split(" ·")[0]);
+      }
+      beginDepth();
+    }
+    modal(
+      "depth",
+      depths[n].name,
+      "Hold " +
+        (n + 2) +
+        " beacons to summon " +
+        depths[n].enemy +
+        ". " +
+        (optionsForDepth.length
+          ? "Choose a mutation."
+          : "Your swarm is fully evolved."),
+      optionsForDepth.length
+        ? optionsForDepth.map(([label, k]) => [label, () => enter(k, label)])
+        : [["Enter", () => enter()]],
+    );
+  }
+  function tickDepth(dt) {
+    if (!stage || won) return;
+    if (beacon) {
+      if (D(me, beacon) < 100) {
+        beacon.hold += dt;
+        if (beacon.hold >= 3) {
+          charged++;
+          me.hp = 100;
+          me.cd = 0;
+          ping(850);
+          for (let i = 0; i < 30; i++) add(me, me);
+          if (charged === stage + 2) {
+            summon();
+            return;
+          }
+          announce("Beacon " + charged + "/" + (stage + 2) + " · Queen healed");
+          nextBeacon();
+        }
+      }
+      return;
+    }
+    if (!boss) return;
+    let b = boss,
+      d = D(b, me) || 1,
+      speed = 32 + stage * 9;
+    if (d > 90) {
+      b.x += ((me.x - b.x) / d) * speed * dt;
+      b.y += ((me.y - b.y) / d) * speed * dt;
+      constrain(b, 38);
+    }
+    let contact = 0;
+    for (let u of me.units)
+      if (u.hp > 0 && (u.x - b.x) ** 2 + (u.y - b.y) ** 2 < 55 ** 2) contact++;
+    if (contact) {
+      let power =
+        Math.min(1, contact / 30) *
+        (me.mode === 1 ? 76 : me.mode === 2 ? 14 : 32) *
+        (me.surge ? 1.3 : 1) *
+        (me.fangs ? 1.15 : 1) *
+        (me.giant ? 1.2 : 1);
+      b.hp -= dt * power;
+      if (R() < dt * 14)
+        fx.push({
+          x: b.x + R() * 66 - 33,
+          y: b.y + R() * 66 - 33,
+          life: 0.22,
+          col: me.col,
+        });
+    }
+    if (b.hp <= 0) {
+      boss = null;
+      blasts = [];
+      me.kills++;
+      ping(1080);
+      if (stage < 3) {
+        chooseDepth(stage + 1);
+        return;
+      }
+      won = true;
+      modal(
+        "win",
+        "Abyss conquered",
+        "Dive " +
+          (cycle + 1) +
+          " · " +
+          me.kills +
+          " kills · " +
+          Math.floor(time / 60) +
+          "m " +
+          Math.floor(time % 60) +
+          "s. Dive again for stronger guardians and new mutations.",
+        [
+          [
+            "Dive deeper",
+            () => {
+              cycle++;
+              chooseDepth(1);
+            },
+          ],
+          ["New run", start],
+          ["Main menu", home],
+        ],
+      );
+      return;
+    }
+    if (time >= b.next) {
+      const ring = stage === 2 || (stage === 3 && b.wave % 2 === 0);
+      const count = stage === 2 ? 3 : 5;
+      const mark = (x, y, r) => blasts.push({ x, y, r, at: time + 1.35 });
+      mark(me.x, me.y, ring ? 80 : 118);
+      if (ring)
+        for (let j = 0; j < count; j++) {
+          let a = (j * T) / count + b.wave;
+          mark(me.x + Math.cos(a) * 175, me.y + Math.sin(a) * 175, 73);
+        }
+      b.wave++;
+      b.next = time + Math.max(1.8, 3.8 - 0.38 * stage - 0.12 * cycle);
+      ping(180);
+    }
+    let hit = false;
+    blasts = blasts.filter((o) => {
+      if (time < o.at) return true;
+      if (!hit && D(me, o) < o.r && me.shield <= 0 && time >= dashEnd) {
+        hit = true;
+        me.hp -=
+          (32 + stage * 7 + cycle * 3) *
+          (me.mode === 2 ? 0.52 : 1) *
+          (me.shell ? 0.75 : 1);
+        me.last = null;
+        hurt = time + 0.35;
+        ping(80);
+      }
+      for (let u of me.units)
+        if (D(u, o) < o.r && me.shield <= 0 && time >= dashEnd) u.hp -= 0.35;
+      for (let j = 0; j < 24; j++)
+        fx.push({
+          x: o.x + Math.cos((j * T) / 24) * o.r,
+          y: o.y + Math.sin((j * T) / 24) * o.r,
+          life: 0.22,
+          col: "#ff536e",
+        });
+      return false;
+    });
+  }
+  function arc(x, y, r, color, f = 1, width = 3) {
+    g.beginPath();
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.arc(x, y, r, -T / 4, T * f - T / 4);
+    g.stroke();
+  }
+  function drawDepth() {
+    if (!stage) return;
+    let col = depths[stage].color;
+    if (beacon) {
+      let { x, y, hold } = beacon;
+      glow(x, y, 180, col, 0.4);
+      arc(x, y, 100, col + "88");
+      arc(x, y, 100, "white", hold / 3, 6);
+      label("◆", x, y + 8, 26, col, "center");
+      label(
+        hold ? Math.ceil(3 - hold) + "s" : "HOLD 3s",
+        x,
+        y - 112,
+        19,
+        col,
+        "center",
+      );
+    }
+    if (boss) {
+      let { x, y, hp, max } = boss;
+      glow(x, y, 145, col, 0.68);
+      arc(x, y, 56, "#091528", 1, 7);
+      arc(x, y, 56, col, hp / max, 6);
+      for (let i = 0; i < 10; i++) {
+        let a = t + (i * T) / 10;
+        bug(x + Math.cos(a) * 42, y + Math.sin(a) * 42, a + T / 4, 1.35, col);
+      }
+      bug(x, y, -t, 2.4, col, true);
+    }
+    for (let o of blasts) {
+      dot(o.x, o.y, o.r, "#ff2349", 0.22);
+      arc(o.x, o.y, o.r, "#ff6077");
+      arc(o.x, o.y, o.r, "#fff", 1 - (o.at - time) / 1.35, 5);
+    }
+  }
+  function guide(m, compact) {
+    let target = boss || beacon;
+    if (!target) return;
+    let col = depths[stage].color,
+      dx = (target.x - me.x) * zoom,
+      dy = (target.y - me.y) * zoom;
+    let scale = Math.min(
+      (w / 2 - 36) / Math.max(1, Math.abs(dx)),
+      Math.max(50, h / 2 - 145) / Math.max(1, Math.abs(dy)),
+    );
+    if (scale < 1) {
+      let x = w / 2 + dx * scale,
+        y = h / 2 + dy * scale;
+      g.save();
+      g.translate(x, y);
+      g.rotate(Math.atan2(dy, dx));
+      dot(0, 0, 18, "#011628");
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(12, 0);
+      g.lineTo(-8, -9);
+      g.lineTo(-4, 0);
+      g.lineTo(-8, 9);
+      g.fill();
+      g.restore();
+    }
+    label(
+      "◆",
+      18 + (target.x / S) * m,
+      h - m - 13 + (target.y / S) * m,
+      16,
+      col,
+      "center",
+    );
+    let y = compact ? 147 : 26;
+    if (compact && h < 480) y = 15;
+    box(w / 2 - 114, y, 228, 39, "#031120ee");
+    label(
+      boss
+        ? boss.name + "  ·  " + Math.ceil((boss.hp / boss.max) * 100) + "%"
+        : depths[stage].name +
+            "  ·  " +
+            charged +
+            "/" +
+            (stage + 2) +
+            " beacons",
+      w / 2,
+      y + 22,
+      14,
+      col,
+      "center",
+    );
+    box(
+      w / 2 - 99,
+      y + 29,
+      198 * (boss ? boss.hp / boss.max : beacon.hold / 3),
+      4,
+      col,
+    );
+  }
+
+  function step(dt) {
+    time += dt;
+    if (stage) {
+      tickDepth(dt);
+      if (state !== "play") return;
+    }
+    let grid = new Map();
+    for (let p of teams) {
+      p.cd -= dt;
+      p.shield -= dt;
+      p.hp = Math.min(100, p.hp + dt * (p.bloom ? 5.6 : 1.6));
+      let n = p.units.length,
+        speed = (p.swift ? 245 : 196) / (1 + n * 0.002);
+      if (p === me) {
+        if (mx || my) p.a = Math.atan2(my, mx);
+        speed *= Math.min(1, Math.hypot(mx, my) / 95);
+        p.mode = buttons & 2 ? 2 : buttons & 1;
+        if (p.haste) speed *= 1.2;
+        if (p.brood && Math.floor(time) !== Math.floor(time - dt))
+          for (let j = 0; j < 3; j++) add(p, p);
+        if (p.regrow && Math.floor(time) !== Math.floor(time - dt)) add(p, p);
+        n = p.units.length;
+      } else {
+        let near,
+          dist = Infinity;
+        for (let other of teams) {
+          if (other === p || other.shield > 0 || (other === me && time < 10))
+            continue;
+          let dd = (other.x - p.x) ** 2 + (other.y - p.y) ** 2;
+          if (dd < dist) {
+            dist = dd;
+            near = other;
+          }
+        }
+        near ??= p;
+        let d = D(near, p),
+          flee = near.units.length > n * 1.15;
+        if (near !== p && d < 215 + (p.i % 4) * 28) {
+          p.a = Math.atan2(near.y - p.y, near.x - p.x) + (flee ? Math.PI : 0);
+          p.mode = flee ? 2 : 1;
+        } else {
+          if (!p.goal || D(p.goal, p) < 35 || R() < dt * 0.55) {
+            p.goal = point();
+            for (let j = 0; j < 34 && food.length; j++) {
+              let b = food[Math.floor(R() * food.length)];
+              if (D(b, p) < D(p.goal, p)) p.goal = b;
+            }
+          }
+          p.mode = 0;
+          p.a = Math.atan2(p.goal.y - p.y, p.goal.x - p.x);
+        }
+        speed *= 0.76;
+        // Steer along the near tangent instead of pushing straight into a reef.
+        for (let o of rocks) {
+          let x = o.x - p.x,
+            y = o.y - p.y;
+          if (Math.abs(x) > 165 || Math.abs(y) > 165) continue;
+          let dist = Math.hypot(x, y),
+            angle = Math.atan2(y, x),
+            delta = p.a - angle;
+          if (
+            dist < o.r + 64 &&
+            Math.cos(delta) > 0 &&
+            Math.abs(Math.sin(delta)) * dist < o.r + 17
+          ) {
+            p.a =
+              angle +
+              (Math.sin(delta) >= 0 ? 1 : -1) *
+                Math.asin(Math.min(1, (o.r + 19) / dist));
+            break;
+          }
+        }
+      }
+      let dx = Math.cos(p.a),
+        dy = Math.sin(p.a),
+        boost = p === me && time < dashEnd;
+      speed = boost ? 740 : speed * (p.mode === 2 ? 0.75 : 1);
+      p.x += dx * speed * dt;
+      p.y += dy * speed * dt;
+      constrain(p, 14);
+      for (let j = 0; j < n; j++) {
+        let u = p.units[j],
+          a = j * 2.4 + time * 0.6,
+          r = (21 + Math.sqrt(j) * 8) * (p === me ? radius : 1),
+          x = Math.cos(a) * r,
+          y = Math.sin(a) * r;
+        if (p.mode === 1) {
+          let l = 112 - Math.sqrt(j) * 8,
+            b = Math.sin(a) * Math.sqrt(j) * 6 * (p === me ? radius : 1);
+          x = dx * l - dy * b;
+          y = dy * l + dx * b;
+        }
+        if (p.mode === 2) {
+          a = (T * j) / n + time;
+          r = (44 + Math.sqrt(n) * 4) * (p === me ? radius : 1) + (j % 3) * 8;
+          x = Math.cos(a) * r;
+          y = Math.sin(a) * r;
+        }
+        let k = p.mode ? 10 : 6;
+        u.vx += ((p.x + x - u.x) * k - u.vx) * dt * 13;
+        u.vy += ((p.y + y - u.y) * k - u.vy) * dt * 13;
+        u.x += u.vx * dt;
+        u.y += u.vy * dt;
+        constrain(u, 4);
+        u.cd -= dt;
+        u.owner = p;
+        let key = Math.floor(u.x / 24) + Math.floor(u.y / 24) * 150;
+        if (!grid.has(key)) grid.set(key, []);
+        grid.get(key).push(u);
+      }
+    }
+    function nearby(b, fn) {
+      let key = Math.floor(b.x / 24) + Math.floor(b.y / 24) * 150;
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          let list = grid.get(key + i + j * 150);
+          if (list) for (let u of list) fn(u);
+        }
+    }
+    function hit(u, b, p) {
+      let a = u.owner;
+      if (
+        (p === me && time < dashEnd) ||
+        b.hp <= 0 ||
+        a === p ||
+        u.cd > 0 ||
+        p.shield > 0 ||
+        u.hp <= 0
+      )
+        return;
+      u.cd = 0.32;
+      b.hp -=
+        (b === p ? (p === me ? 2.5 : 6) : 1) *
+        (a.fangs ? 1.4 : 1) *
+        (a.giant ? 2 : 1) *
+        (a.mode === 1 ? 1.2 : 0.85) *
+        (p.mode === 2 ? 0.55 : 1) *
+        (p.shell && b === p ? 0.75 : 1);
+      if (a.drain) a.hp = Math.min(100, a.hp + 0.7);
+      if (b === p) {
+        p.last = a.i;
+        if (p === me) hurt = time + 0.35;
+      }
+      fx.push({ x: b.x, y: b.y, life: 0.22, col: a.col });
+      if (b === me) ping(75);
+    }
+    for (let p of teams) {
+      nearby(p, (u) => {
+        if (D(p, u) < 23) hit(u, p, p);
+      });
+      for (let u of p.units)
+        nearby(u, (b) => {
+          if (b === u) return;
+          let d = (u.x - b.x) ** 2 + (u.y - b.y) ** 2;
+          if (d < 100) {
+            u.vx += (u.x - b.x) * dt * 110;
+            u.vy += (u.y - b.y) * dt * 110;
+          }
+          if (d < 256) hit(u, b, b.owner);
+        });
+    }
+    for (let p of teams) {
+      p.units = p.units.filter((u) => {
+        if (u.hp > 0) return true;
+        food.push({ x: u.x, y: u.y, delay: time + 0.55 });
+        if (p.burst)
+          nearby(u, (b) => {
+            if (b.owner !== p && b.owner.shield <= 0 && D(u, b) < 24)
+              b.hp -= 0.8;
+          });
+        return false;
+      });
+      if (p.hp <= 0) {
+        if (p.twin) {
+          p.hp = 100;
+          p.twin = false;
+          p.shield = 3;
+          continue;
+        }
+        if (p.last != null) teams[p.last].kills++;
+        if (p === me) {
+          modal(
+            "dead",
+            "Queen lost",
+            (p.last != null
+              ? "Defeated by " + teams[p.last].name + " · "
+              : "") +
+              Math.floor(time) +
+              "s · " +
+              me.kills +
+              " kills · Peak " +
+              peak +
+              " · Best " +
+              best,
+            [
+              ...(stage ? [["Retry checkpoint", continueBtn.onclick]] : []),
+              ["New run", start],
+              ["Main menu", home],
+            ],
+          );
+          return;
+        }
+        for (let u of p.units) food.push({ x: u.x, y: u.y, delay: time + 0.3 });
+        let b = spawn(p.i);
+        let pos,
+          score = -1;
+        for (let j = 0; j < 20; j++) {
+          let v = point();
+          constrain(v, 35);
+          let gap = Math.min(...teams.map((o) => D(o, v)));
+          if (gap > score) {
+            pos = v;
+            score = gap;
+          }
+          if (gap > 480) break;
+        }
+        Object.assign(b, pos);
+        for (let u of b.units) {
+          u.x = b.x;
+          u.y = b.y;
+        }
+        teams[p.i] = b;
+        if (p.last === 0) {
+          ping(860);
+          announce("Defeated " + p.name + "  ·  " + me.kills + " kills");
+        }
+      }
+    }
+    if (Math.floor(time * 24) !== Math.floor((time - dt) * 24))
+      food = food.filter((b) => {
+        if (time < b.delay) return true;
+        let found;
+        for (let p of teams)
+          if (Math.abs(p.x - b.x) < 39 && D(b, p) < 39) {
+            found = p;
+            break;
+          }
+        if (!found)
+          nearby(b, (u) => {
+            if (u.hp > 0 && u.owner.hp > 0 && D(u, b) < 17) found = u.owner;
+          });
+        if (
+          !found ||
+          found.units.length >= (found === me ? 300 : 115 + stage * 15)
+        )
+          return true;
+        add(found, b);
+        if (found === me) ping(450 + R() * 220);
+        return false;
+      });
+    if (food.length > 2100) food.splice(0, food.length - 2100);
+    while (food.length < 1200) {
+      let b = point();
+      constrain(b, 6);
+      food.push(b);
+    }
+    fx = fx.filter((f) => (f.life -= dt) > 0);
+    peak = Math.max(peak, me.units.length);
+    if (peak > best) {
+      best = peak;
+      try {
+        localStorage.swarmBest = best;
+      } catch {}
+    }
+    if (!stage && peak >= 300 && me.level === 4) {
+      ping(990);
+      chooseDepth(1);
+      return;
+    }
+    if (peak >= [25, 50, 100, 200][me.level]) {
+      ping(760);
+      modal(
+        "level",
+        "Evolve your swarm",
+        me.units.length + " followers · Choose a mutation",
+        choices[me.level].map(([label, key]) => [
+          label,
+          () => {
+            traits.push(key);
+            me[key] = true;
+            upgrades.push(label.split(" ·")[0]);
+            announce(upgrades.at(-1) + " evolved");
+            if (key === "armor") for (let u of me.units) u.hp += 0.65;
+            me.level++;
+            resume();
+          },
+        ]),
+      );
+    }
+  }
+  function label(str, x, y, size = 14, col = "#fff", align = "left") {
+    g.textAlign = align;
+    g.fillStyle = col;
+    g.font = "650 " + size + "px system-ui";
+    g.fillText(str, x, y);
+  }
+  function box(x, y, w, h, col = "#061629dd", r = 12) {
+    g.fillStyle = col;
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+    g.fill();
+  }
+  function draw() {
+    zoom = Math.max(
+      0.56,
+      Math.min(1.13, w / (touch ? 470 : 800), h / 435) /
+        (1 + me.units.length * 0.002),
+    );
+    g.save();
+    g.translate(w / 2, h / 2);
+    g.scale(zoom, zoom);
+    g.translate(-me.x, -me.y);
+    if (stage) {
+      g.fillStyle = depths[stage].color + "12";
+      g.fillRect(0, 0, S, S);
+    }
+    g.strokeStyle = "#50e7ca55";
+    g.lineWidth = 4;
+    g.strokeRect(0, 0, S, S);
+    g.fillStyle = "#010510bb";
+    g.beginPath();
+    g.rect(-5000, -5000, S + 10000, S + 10000);
+    g.rect(0, 0, S, S);
+    g.fill("evenodd");
+    if (time < dashEnd + 0.12) {
+      for (let j = 1; j <= 7; j++)
+        dot(
+          me.x - Math.cos(me.a) * j * 12,
+          me.y - Math.sin(me.a) * j * 12,
+          12 - j,
+          me.col,
+          0.4 - j * 0.05,
+        );
+    }
+    function visible(b) {
+      return (
+        Math.abs(b.x - me.x) < w / 2 / zoom + 120 &&
+        Math.abs(b.y - me.y) < h / 2 / zoom + 120
+      );
+    }
+    for (let o of rocks)
+      if (visible(o)) {
+        glow(o.x, o.y, o.r * 1.6, "#298fa8", 0.5);
+        dot(o.x, o.y, o.r, "#123c53");
+        dot(o.x, o.y, o.r - 2, "#061929");
+        for (let i = 0; i < 27; i++)
+          dot(
+            o.x + Math.sin(i * 12) * o.r * 0.83,
+            o.y + Math.cos(i * 12) * o.r * 0.83,
+            2 + (i % 8),
+            "#15617a",
+            0.35,
+          );
+      }
+    for (let b of food)
+      if (visible(b)) {
+        if (time < b.delay) {
+          dot(b.x, b.y, 2, "#8ac7df", 0.45);
+          continue;
+        }
+        glow(b.x, b.y, 12, "#bcfaff", 0.32);
+        dot(b.x, b.y, 2.8 + Math.sin(t * 3 + b.x) * 0.6, "#deffff");
+      }
+    for (let p of teams) {
+      for (let u of p.units)
+        if (visible(u))
+          bug(u.x, u.y, Math.atan2(u.vy, u.vx), p.giant ? 1.35 : 1, p.col);
+      if (!visible(p)) continue;
+      bug(p.x, p.y, p.a, 1.42, p.col, true);
+      if (p.shield > 0) {
+        g.strokeStyle = p.col;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.arc(p.x, p.y, 25, 0, T);
+        g.stroke();
+      }
+      label(
+        p.name + " · " + p.units.length,
+        p.x,
+        p.y - 40,
+        14,
+        p.col,
+        "center",
+      );
+      box(p.x - 28, p.y - 33, 56, 5);
+      box(p.x - 28, p.y - 33, (56 * Math.max(0, p.hp)) / 100, 5, p.col);
+    }
+    drawDepth();
+    for (let f of fx) dot(f.x, f.y, (0.25 - f.life) * 65, f.col, f.life * 4);
+    g.restore();
+    if (hurt > time) {
+      let l = g.createRadialGradient(
+        w / 2,
+        h / 2,
+        0,
+        w / 2,
+        h / 2,
+        Math.hypot(w, h) / 2,
+      );
+      l.addColorStop(0.4, "#ff164200");
+      l.addColorStop(1, "#ff1642");
+      g.globalAlpha = hurt - time;
+      g.fillStyle = l;
+      g.fillRect(0, 0, w, h);
+      g.globalAlpha = 1;
+    }
+    let compact = w < 760 || h < 490,
+      rank = teams.slice().sort((a, b) => b.units.length - a.units.length),
+      next = [25, 50, 100, 200][me.level] || 300;
+    box(16, 16, compact ? 155 : 205, 122);
+    label(me.units.length + " followers", 30, 46, 19, me.col);
+    label(
+      stage
+        ? "Dive " + (cycle + 1) + " · Region " + stage + "/3"
+        : me.level === 4
+          ? "Reef at 300"
+          : "Evolution at " + next,
+      30,
+      72,
+      13,
+      "#bad0de",
+    );
+    box(30, 85, compact ? 125 : 175, 6, "#254053");
+    box(
+      30,
+      85,
+      (compact ? 125 : 175) * Math.min(1, me.units.length / next),
+      6,
+      me.col,
+    );
+    label(
+      "#" +
+        (rank.indexOf(me) + 1) +
+        "   ·   " +
+        me.kills +
+        " kills   ·   " +
+        Math.floor(time / 60) +
+        ":" +
+        String(Math.floor(time % 60)).padStart(2, "0"),
+      30,
+      120,
+      12,
+      "#c0d8eb",
+    );
+    if (!compact) {
+      box(w - 213, 80, 193, 205);
+      label("LEADERBOARD", w - 195, 108, 12, "#9bbfd1");
+      rank
+        .slice(0, 5)
+        .concat(rank.indexOf(me) >= 5 ? [me] : [])
+        .forEach((p, i) => {
+          label(
+            rank.indexOf(p) + 1 + "   " + p.name.slice(0, 11),
+            w - 195,
+            135 + i * 26,
+            13,
+            p.col,
+          );
+          label(p.units.length, w - 36, 135 + i * 26, 13, p.col, "right");
+        });
+    }
+    let m = compact ? Math.min(92, Math.max(52, w - 268)) : 142;
+    box(18, h - m - 18, m, m);
+    for (let p of teams)
+      dot(
+        18 + (p.x / S) * m,
+        h - m - 18 + (p.y / S) * m,
+        p === me ? 4 : 2.4,
+        p.col,
+      );
+    guide(m, compact);
+    if (touch) {
+      ["Dash", "Attack", "Guard"].forEach((a, i) => {
+        let x = w - 45 - i * 76;
+        dot(x, h - 50, 34, i && me.mode === i ? "#126d68" : "#103753", 0.9);
+        label(
+          i === 0 && me.cd > 0 ? me.cd.toFixed(1) : a,
+          x,
+          h - 45,
+          13,
+          me.col,
+          "center",
+        );
+      });
+    } else {
+      box(w / 2 - 126, h - 70, 252, 48);
+      label(
+        ["Cruise", "Attack", "Defend"][me.mode] +
+          "   ·   " +
+          Math.round(radius * 100) +
+          "%   ·   " +
+          (me.cd > 0 ? me.cd.toFixed(1) + "s" : "Dash ready"),
+        w / 2,
+        h - 41,
+        14,
+        me.col,
+        "center",
+      );
+    }
+    if (until > time) {
+      let y = compact ? h - 123 : stage ? 98 : 50;
+      box(w / 2 - 120, y - 23, 240, 34);
+      label(notice, w / 2, y, 14, me.col, "center");
+    } else if (!stage && time < 8 && compact && h > 590)
+      label(
+        "Collect white cells · Shield " + Math.ceil(8 - time) + "s",
+        w / 2,
+        165,
+        14,
+        "#d7fafa",
+        "center",
+      );
+    else if (!stage && time < 8 && !compact)
+      label(
+        "Collect white cells to grow · Shield " + Math.ceil(8 - time) + "s",
+        w / 2,
+        50,
+        16,
+        "#d7fafa",
+        "center",
+      );
+  }
+  let prev = 0;
+  function frame(now) {
+    let dt = Math.min(0.04, (now - prev) / 1000);
+    prev = now;
+    t += dt;
+    g.drawImage(bg, 0, 0);
+    if (state === "menu") titleScene();
+    else {
+      if (state === "play") {
+        let n = Math.max(1, Math.ceil(dt / 0.022));
+        for (let j = 0; j < n && state === "play"; j++) step(dt / n);
+      }
+      draw();
+      if (state !== "play") {
+        g.fillStyle = "#020c1adf";
+        g.fillRect(0, 0, w, h);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
